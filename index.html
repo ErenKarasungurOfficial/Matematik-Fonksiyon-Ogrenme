@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fonksiyon Görselleştirici</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(229, 231, 235, 0.5);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border-radius: 1.5rem;
+        }
+
+        /* Custom range slider styling for modern look */
+        input[type=range] {
+            accent-color: #4f46e5;
+            height: 6px;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 min-h-screen text-slate-800 p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto space-y-8">
+
+        <!-- Tittle -->
+        <header class="text-center pt-4 pb-2">
+            <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-900">Fonksiyon Görselleştirici</h1>
+            <p class="text-slate-500 mt-2 text-lg">Matematiksel modelleri gerçek zamanlı keşfedin</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Sol Panel: Tanım ve Görüntü Kümesi -->
+            <div class="glass p-6 lg:col-span-3 flex flex-col gap-6">
+                <div>
+                    <h2 class="text-lg font-semibold mb-5 text-indigo-900 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                            stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Küme Analizi
+                    </h2>
+
+                    <div class="space-y-5">
+                        <!-- Tanım Kümesi -->
+                        <div class="p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100/50">
+                            <label class="block text-sm font-medium text-indigo-900 mb-3">Tanım Kümesi (x
+                                aralığı)</label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="dMin" value="-10"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-sm p-2.5 bg-white text-center font-medium transition-colors"
+                                    oninput="updateGraphSafe()">
+                                <span class="text-gray-400 font-medium">,</span>
+                                <input type="number" id="dMax" value="10"
+                                    class="w-full rounded-xl border-gray-200 shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-sm p-2.5 bg-white text-center font-medium transition-colors"
+                                    oninput="updateGraphSafe()">
+                            </div>
+                        </div>
+
+                        <!-- Görüntü Kümesi -->
+                        <div class="p-4 bg-emerald-50/50 rounded-2xl border border-emerald-100/50">
+                            <label class="block text-sm font-medium text-emerald-900 mb-2">Görüntü Kümesi (y
+                                aralığı)</label>
+                            <div id="rangeDisplay"
+                                class="text-emerald-700 font-semibold text-lg min-h-[1.75rem] break-words">
+                                Loading...
+                            </div>
+                            <p class="text-xs text-emerald-600 mt-2 opacity-80">Otomatik hesaplanır</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aktif Fonksiyon Formülü -->
+                <div class="mt-auto pt-4 border-t border-gray-100">
+                    <h3 class="text-sm font-medium text-slate-500 mb-2">Canlı Formül</h3>
+                    <div id="formulaDisplay"
+                        class="font-mono text-base font-semibold text-indigo-700 bg-indigo-50/50 p-3 rounded-xl border border-indigo-100/50 text-center overflow-x-auto whitespace-nowrap">
+                        f(x) = ...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orta Alan: Grafik ve Katsayılar -->
+            <div class="lg:col-span-6 flex flex-col gap-6">
+                <!-- Canvas -->
+                <div class="glass p-4 md:p-6 flex-1 min-h-[400px] flex flex-col">
+                    <div class="relative w-full flex-1">
+                        <canvas id="graphCanvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- Sliderlar -->
+                <div class="glass p-6">
+                    <h2 class="text-lg font-semibold mb-6 flex items-center gap-2 text-slate-800">
+                        <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                            stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4">
+                            </path>
+                        </svg>
+                        Katsayı Kontrolleri
+                    </h2>
+                    <div class="grid gap-6">
+                        <!-- a slider -->
+                        <div class="bg-slate-50/50 p-3 rounded-xl">
+                            <div class="flex justify-between mb-2">
+                                <label class="text-sm font-medium text-slate-600">Baş Katsayı (a)</label>
+                                <span id="aValue"
+                                    class="text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded text-sm">1.0</span>
+                            </div>
+                            <input type="range" id="aSlider" min="-5" max="5" step="0.1" value="1"
+                                class="w-full bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <!-- r slider -->
+                        <div class="bg-slate-50/50 p-3 rounded-xl">
+                            <div class="flex justify-between mb-2">
+                                <label class="text-sm font-medium text-slate-600">Yatay Kaydırma (r)</label>
+                                <span id="rValue"
+                                    class="text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded text-sm">0.0</span>
+                            </div>
+                            <input type="range" id="rSlider" min="-10" max="10" step="0.1" value="0"
+                                class="w-full bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <!-- k slider -->
+                        <div class="bg-slate-50/50 p-3 rounded-xl">
+                            <div class="flex justify-between mb-2">
+                                <label class="text-sm font-medium text-slate-600">Dikey Kaydırma (k)</label>
+                                <span id="kValue"
+                                    class="text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded text-sm">0.0</span>
+                            </div>
+                            <input type="range" id="kSlider" min="-10" max="10" step="0.1" value="0"
+                                class="w-full bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sağ Panel: Fonksiyon Seçimi -->
+            <div class="glass p-6 lg:col-span-3 h-fit">
+                <h2 class="text-lg font-semibold mb-5 text-slate-800 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z">
+                        </path>
+                    </svg>
+                    Model Seçimi
+                </h2>
+                <div class="flex flex-col gap-3">
+                    <button onclick="setFunctionType('quadratic')" id="btn-quadratic"
+                        class="func-btn group relative overflow-hidden px-4 py-3.5 rounded-2xl border-2 transition-all duration-200 text-left hover:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/20">
+                        <span
+                            class="block font-semibold text-slate-800 group-hover:text-indigo-700 transition-colors">Karesel
+                            (Parabol)</span>
+                        <span class="block text-[13px] text-slate-500 mt-1 font-mono">f(x) = a(x - r)² + k</span>
+                    </button>
+                    <button onclick="setFunctionType('squareroot')" id="btn-squareroot"
+                        class="func-btn group relative overflow-hidden px-4 py-3.5 rounded-2xl border-2 transition-all duration-200 text-left hover:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/20">
+                        <span
+                            class="block font-semibold text-slate-800 group-hover:text-indigo-700 transition-colors">Karekök</span>
+                        <span class="block text-[13px] text-slate-500 mt-1 font-mono">f(x) = a√(x - r) + k</span>
+                    </button>
+                    <button onclick="setFunctionType('rational')" id="btn-rational"
+                        class="func-btn group relative overflow-hidden px-4 py-3.5 rounded-2xl border-2 transition-all duration-200 text-left hover:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/20">
+                        <span
+                            class="block font-semibold text-slate-800 group-hover:text-indigo-700 transition-colors">Rasyonel
+                            (Hiperbol)</span>
+                        <span class="block text-[13px] text-slate-500 mt-1 font-mono">f(x) = a/(x - r) + k</span>
+                    </button>
+                </div>
+
+                <div
+                    class="mt-6 p-4 bg-slate-50 rounded-xl border border-slate-100 text-sm text-slate-500 leading-relaxed">
+                    Sağdaki modellerden dilediğinizi seçin, aşağıdaki kaydırıcılar ile $a, r, k$ katsayılarını
+                    değiştirerek grafiğin davranışını inceleyin.
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let currentType = 'quadratic';
+        let chartInstance = null;
+
+        const domIds = {
+            aSlider: document.getElementById('aSlider'),
+            rSlider: document.getElementById('rSlider'),
+            kSlider: document.getElementById('kSlider'),
+            aValue: document.getElementById('aValue'),
+            rValue: document.getElementById('rValue'),
+            kValue: document.getElementById('kValue'),
+            dMin: document.getElementById('dMin'),
+            dMax: document.getElementById('dMax'),
+            rangeDisplay: document.getElementById('rangeDisplay'),
+            formulaDisplay: document.getElementById('formulaDisplay')
+        };
+
+        function init() {
+            // Event listeners for sliders
+            ['aSlider', 'rSlider', 'kSlider'].forEach(id => {
+                domIds[id].addEventListener('input', (e) => {
+                    const valId = id.replace('Slider', 'Value');
+                    domIds[valId].textContent = parseFloat(e.target.value).toFixed(1);
+                    updateGraph();
+                });
+            });
+
+            // Initialize chart
+            const ctx = document.getElementById('graphCanvas').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'f(x)',
+                        data: [],
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        pointHoverBackgroundColor: '#ffffff',
+                        pointHoverBorderColor: '#4f46e5',
+                        pointHoverBorderWidth: 2,
+                        fill: false,
+                        tension: 0.1,
+                        spanGaps: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 0 },
+                    interaction: {
+                        mode: 'nearest',
+                        intersect: false,
+                        axis: 'x'
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            grid: {
+                                color: (ctx) => ctx.tick.value === 0 ? '#9ca3af' : '#f3f4f6',
+                                lineWidth: (ctx) => ctx.tick.value === 0 ? 2 : 1
+                            },
+                            title: { display: true, text: 'x', font: { family: 'Inter', weight: '500' } },
+                            ticks: { font: { family: 'Inter' } }
+                        },
+                        y: {
+                            type: 'linear',
+                            grid: {
+                                color: (ctx) => ctx.tick.value === 0 ? '#9ca3af' : '#f3f4f6',
+                                lineWidth: (ctx) => ctx.tick.value === 0 ? 2 : 1
+                            },
+                            title: { display: true, text: 'y = f(x)', font: { family: 'Inter', weight: '500' } },
+                            ticks: { font: { family: 'Inter' } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleFont: { family: 'Inter', size: 13 },
+                            bodyFont: { family: 'Inter', size: 14, weight: 'bold' },
+                            padding: 12,
+                            cornerRadius: 8,
+                            displayColors: false,
+                            callbacks: {
+                                title: () => null,
+                                label: function (context) {
+                                    return `f(${context.parsed.x.toFixed(2)}) = ${context.parsed.y.toFixed(2)}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            setFunctionType('quadratic');
+        }
+
+        function setFunctionType(type) {
+            currentType = type;
+
+            // Update button styles
+            document.querySelectorAll('.func-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-500', 'bg-indigo-50/50', 'ring-4', 'ring-indigo-500/20');
+                btn.classList.add('border-slate-200', 'bg-white');
+            });
+            const activeBtn = document.getElementById(`btn-${type}`);
+            activeBtn.classList.remove('border-slate-200', 'bg-white');
+            activeBtn.classList.add('border-indigo-500', 'bg-indigo-50/50', 'ring-4', 'ring-indigo-500/20');
+
+            updateGraph();
+        }
+
+        function updateGraphSafe() {
+            // Prevent constant refilling if inputs are invalid/empty while typing
+            const dMin = parseFloat(domIds.dMin.value);
+            const dMax = parseFloat(domIds.dMax.value);
+            if (!isNaN(dMin) && !isNaN(dMax) && dMin < dMax) {
+                updateGraph();
+            } else {
+                domIds.rangeDisplay.innerHTML = `<span class="text-rose-500">Geçersiz Aralık</span>`;
+            }
+        }
+
+        function updateGraph() {
+            const a = parseFloat(domIds.aSlider.value);
+            const r = parseFloat(domIds.rSlider.value);
+            const k = parseFloat(domIds.kSlider.value);
+            const dMin = parseFloat(domIds.dMin.value);
+            const dMax = parseFloat(domIds.dMax.value);
+
+            updateFormulaDisplay(a, r, k);
+
+            const dataX = [];
+            const dataY = [];
+            const steps = 400; // high res for smoothness
+            const stepSize = (dMax - dMin) / steps;
+
+            for (let i = 0; i <= steps; i++) {
+                let x = dMin + i * stepSize;
+                let y = null;
+
+                if (currentType === 'quadratic') {
+                    y = a * Math.pow(x - r, 2) + k;
+                } else if (currentType === 'squareroot') {
+                    if (x >= r) {
+                        y = a * Math.sqrt(x - r) + k;
+                    }
+                } else if (currentType === 'rational') {
+                    if (Math.abs(x - r) > 0.05) { // avoid exact division by zero visual spikes
+                        y = (a / (x - r)) + k;
+                        // Cap extreme values to prevent Chart.js scaling issues
+                        if (y > 2000 || y < -2000) y = null;
+                    }
+                }
+
+                if (y !== null) {
+                    // If rational, prevent drawing vertical line across the asymptote
+                    if (currentType === 'rational' && dataX.length > 0) {
+                        const prevX = dataX[dataX.length - 1];
+                        if (prevX < r && x > r) {
+                            dataX.push((prevX + x) / 2);
+                            dataY.push(null);
+                        }
+                    }
+                    dataX.push(x);
+                    dataY.push(y);
+                } else if (currentType === 'rational' || currentType === 'squareroot') {
+                    dataX.push(x);
+                    dataY.push(null);
+                }
+            }
+
+            // Exact Range Calculation for Display
+            domIds.rangeDisplay.innerHTML = calculateExactRangeHTML(a, r, k, dMin, dMax, currentType);
+
+            // Update chart
+            chartInstance.data.labels = dataX;
+            chartInstance.data.datasets[0].data = dataY;
+            chartInstance.update();
+        }
+
+        function updateFormulaDisplay(a, r, k) {
+            let formula = "f(x) = ";
+            const fmt = (n) => Number(n.toFixed(2)).toString();
+
+            let aStr = "";
+            if (a === -1) aStr = "-";
+            else if (a !== 1) aStr = fmt(a);
+
+            if (currentType === 'quadratic') {
+                if (a === 0) formula += fmt(k);
+                else {
+                    formula += aStr;
+                    formula += r === 0 ? "x²" : `(x ${r > 0 ? '-' : '+'} ${fmt(Math.abs(r))})²`;
+                    if (k !== 0) formula += ` ${k > 0 ? '+' : '-'} ${fmt(Math.abs(k))}`;
+                }
+            } else if (currentType === 'squareroot') {
+                if (a === 0) formula += fmt(k);
+                else {
+                    formula += aStr;
+                    formula += r === 0 ? "√x" : `√(x ${r > 0 ? '-' : '+'} ${fmt(Math.abs(r))})`;
+                    if (k !== 0) formula += ` ${k > 0 ? '+' : '-'} ${fmt(Math.abs(k))}`;
+                }
+            } else if (currentType === 'rational') {
+                if (a === 0) formula += fmt(k);
+                else {
+                    formula += r === 0 ? `${fmt(a)} / x` : `${fmt(a)} / (x ${r > 0 ? '-' : '+'} ${fmt(Math.abs(r))})`;
+                    if (k !== 0) formula += ` ${k > 0 ? '+' : '-'} ${fmt(Math.abs(k))}`;
+                }
+            }
+
+            domIds.formulaDisplay.textContent = formula;
+        }
+
+        function formatNum(num) {
+            return Number(num.toFixed(2)).toString();
+        }
+
+        function formatInterval(min, max) {
+            let minStr = (min === -Infinity) ? "-∞" : formatNum(min);
+            let maxStr = (max === Infinity) ? "∞" : formatNum(max);
+            let leftB = (min === -Infinity) ? "(" : "[";
+            let rightB = (max === Infinity) ? ")" : "]";
+            return `${leftB}${minStr}, ${maxStr}${rightB}`;
+        }
+
+        function calculateExactRangeHTML(a, r, k, minX, maxX, type) {
+            if (type === 'quadratic') {
+                const y1 = a * Math.pow(minX - r, 2) + k;
+                const y2 = a * Math.pow(maxX - r, 2) + k;
+                let min = Math.min(y1, y2);
+                let max = Math.max(y1, y2);
+
+                if (r >= minX && r <= maxX) {
+                    if (a > 0) min = k;
+                    else if (a < 0) max = k;
+                    else { min = k; max = k; }
+                }
+                return formatInterval(min, max);
+            } else if (type === 'squareroot') {
+                if (maxX < r) return `<span class="text-rose-500">Ø (Boş Küme)</span>`;
+                const startX = Math.max(minX, r);
+                const y1 = a * Math.sqrt(startX - r) + k;
+                const y2 = a * Math.sqrt(maxX - r) + k;
+                const min = Math.min(y1, y2);
+                const max = Math.max(y1, y2);
+                return formatInterval(min, max);
+            } else if (type === 'rational') {
+                if (a === 0) return formatInterval(k, k);
+
+                if (r > minX && r < maxX) {
+                    const y1 = (a / (minX - r)) + k;
+                    const y2 = (a / (maxX - r)) + k;
+                    if (a > 0) {
+                        return `(-∞, ${formatNum(y1)}] ∪ [${formatNum(y2)}, ∞)`;
+                    } else {
+                        return `(-∞, ${formatNum(y2)}] ∪ [${formatNum(y1)}, ∞)`;
+                    }
+                } else {
+                    let y1 = (minX === r) ? (a > 0 ? Infinity : -Infinity) : (a / (minX - r)) + k;
+                    let y2 = (maxX === r) ? (a > 0 ? -Infinity : Infinity) : (a / (maxX - r)) + k;
+
+                    let min = Math.min(y1, y2);
+                    let max = Math.max(y1, y2);
+                    return formatInterval(min, max);
+                }
+            }
+            return "N/A";
+        }
+
+        // Run init after DOM loaded
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+
+</body>
+
+</html>
